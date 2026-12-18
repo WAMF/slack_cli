@@ -11,6 +11,20 @@ void main() {
       });
 
       expect(file.name, equals('report.pdf'));
+      expect(file.id, equals('F123'));
+      expect(file.mimetype, equals('application/pdf'));
+    });
+
+    test('label names the file and its ID', () {
+      const file = SlackFile(name: 'image.png', id: 'F1');
+
+      expect(file.label, equals('image.png (F1)'));
+    });
+
+    test('label is the name alone when the ID is missing', () {
+      const file = SlackFile(name: 'image.png');
+
+      expect(file.label, equals('image.png'));
     });
 
     test('fromJson defaults name to untitled when missing', () {

@@ -74,10 +74,11 @@ class SlackMessage {
   final List<SlackFile>? files;
 
   /// A short display indicator for attached files, e.g.
-  /// ` [attachment: report.pdf]`, or the empty string when [files] is empty
-  /// or absent.
+  /// ` [attachment: report.pdf (F0123ABC)]`, or the empty string when
+  /// [files] is empty or absent. The file ID is the argument for
+  /// `dart_slack files download`.
   String get attachmentSuffix {
     if (files == null || files!.isEmpty) return '';
-    return ' [attachment: ${files!.map((f) => f.name).join(', ')}]';
+    return ' [attachment: ${files!.map((f) => f.label).join(', ')}]';
   }
 }

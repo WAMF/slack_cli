@@ -2,6 +2,13 @@
 
 ### Added
 
+- `files download <file-id> [-o <dir>]` saves a message attachment (for
+  example a screenshot) to disk. It needs the `files:read` scope. The token
+  is only sent to Slack-owned HTTPS hosts, and the saved name cannot leave
+  the output directory. See #77.
+- `history`, `thread` and `watch` print the file ID beside each attachment
+  name: `[attachment: image.png (F0123ABC)]`.
+
 - `send`, `reply`, and `edit` take `--card-file <path>` to post a
   provider-neutral `RichMessage` card as Slack Block Kit. The card is checked
   against the shared schema before any API call, and an error names the
