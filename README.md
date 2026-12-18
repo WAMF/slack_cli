@@ -53,6 +53,10 @@ for (final match in results.items) {
 final body = await slack.readCanvas(canvasId: 'F0123ABCDEF');
 print(body);
 
+// Download a message attachment by file ID (null when it has no URL)
+final file = await slack.downloadFile(fileId: 'F0123ABC');
+if (file != null) File(file.file.name).writeAsBytesSync(file.bytes);
+
 // Set your custom status (user token only; expiration is a Unix timestamp)
 await slack.setStatus(text: 'Working on a task', emoji: ':gear:');
 await slack.clearStatus();
@@ -208,7 +212,7 @@ One message match, returned by `Slack.searchMessages` inside a `CursorPage`.
    - `chat:write`
    - `canvases:read` (read canvas content with `canvas read`)
    - `canvases:write` (create/edit/delete canvases)
-   - `files:read` (look up a canvas's downloadable file)
+   - `files:read` (read canvases and download attachments with `files download`)
    - `files:write` (attach a file with `send`/`reply`/`dm --file`)
    - `groups:read`
    - `im:read` (inspect direct-message conversations with `info`)
@@ -358,6 +362,11 @@ dart run bin/dart_slack.dart canvas read --canvas <canvas-id>
 
 # Read a canvas and save it to a file
 dart run bin/dart_slack.dart canvas read --canvas <canvas-id> -o ./notes.md
+
+# Download a message attachment. `history` and `thread` print the file ID:
+#   [attachment: image.png (F0123ABC)]
+# The file is saved as <dir>/<file-id>_<name>, and the path is printed.
+dart run bin/dart_slack.dart files download F0123ABC -o ./attachments
 
 # Edit a canvas (replace | append | prepend)
 dart run bin/dart_slack.dart canvas edit --canvas <canvas-id> --mode append -m "More notes"

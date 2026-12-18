@@ -313,7 +313,19 @@ class SlackApiClient {
   /// would be a silent wrong-content failure, so a 200 response whose
   /// `content-type` is HTML (or whose body opens with an HTML document) is
   /// rejected with [SlackApiException]`('not_authorized')`.
-  Future<String> downloadFile(Uri url) async {
+  Future<String> downloadFile(Uri url) async => (await _download(url)).body;
+
+  /// Downloads the raw bytes served at [url], authenticated with the bearer
+  /// token.
+  ///
+  /// Use this for binary attachments such as images and PDFs. It applies
+  /// the same checks as [downloadFile]: a non-2xx status throws
+  /// `download_failed_<status>`, and Slack's HTML sign-in page throws
+  /// `not_authorized`.
+  Future<List<int>> downloadFileBytes(Uri url) async =>
+      (await _download(url)).bodyBytes;
+
+  Future<http.Response> _download(Uri url) async {
     final response = await _sendWithRetry(
       () => _httpClient.get(url, headers: {'Authorization': 'Bearer $_token'}),
     );
@@ -323,7 +335,7 @@ class SlackApiClient {
     if (_isHtmlResponse(response)) {
       throw const SlackApiException('not_authorized');
     }
-    return response.body;
+    return response;
   }
 
   /// Whether [response] looks like Slack's HTML sign-in/error shell rather

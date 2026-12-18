@@ -31,6 +31,18 @@ enum CanvasEditMode {
   };
 }
 
+/// A file fetched by [Slack.downloadFile]: its metadata and its content.
+class SlackDownloadedFile {
+  /// Creates a [SlackDownloadedFile].
+  const new({required this.file, required this.bytes});
+
+  /// The file metadata from `files.info`.
+  final SlackFile file;
+
+  /// The raw file content.
+  final List<int> bytes;
+}
+
 /// High-level facade for the Slack Web API.
 ///
 /// Wraps [SlackApiClient] with typed return values for common operations.
@@ -367,7 +379,7 @@ class Slack {
     final json = await _client.filesInfo(file: canvasId);
     final file = json['file'] as Map<String, dynamic>?;
     if (file == null || !_isCanvasFile(file)) return null;
-    final url = _canvasDownloadUrl(file);
+    final url = _fileDownloadUrl(file);
     if (url == null) return null;
     try {
       return await _client.downloadFile(url);
@@ -381,14 +393,33 @@ class Slack {
     }
   }
 
-  /// Resolves the authenticated download URL for the canvas-backing [file],
+  /// Downloads the file [fileId], for example an image a human attached to
+  /// a message.
+  ///
+  /// Looks the file up with `files.info`, then fetches its
+  /// `url_private_download` URL with the bearer token. Requires the
+  /// `files:read` scope. Returns `null` when the file carries no
+  /// downloadable URL on a Slack-owned HTTPS host. Throws
+  /// [SlackApiException] (`not_authorized`) when Slack answers with its
+  /// sign-in page instead of the file.
+  Future<SlackDownloadedFile?> downloadFile({required String fileId}) async {
+    final json = await _client.filesInfo(file: fileId);
+    final file = json['file'] as Map<String, dynamic>?;
+    if (file == null) return null;
+    final url = _fileDownloadUrl(file);
+    if (url == null) return null;
+    final bytes = await _client.downloadFileBytes(url);
+    return SlackDownloadedFile(file: SlackFile.fromJson(file), bytes: bytes);
+  }
+
+  /// Resolves the authenticated download URL for [file],
   /// or `null` when it carries no usable URL.
   ///
   /// Never send the bearer token to a host Slack didn't vouch for. The URL
   /// comes from the `files.info` response, but a malformed or unexpected
   /// value must not leak the token off-platform, so require HTTPS and a
   /// Slack-owned download host before authenticating the GET.
-  static Uri? _canvasDownloadUrl(Map<String, dynamic> file) {
+  static Uri? _fileDownloadUrl(Map<String, dynamic> file) {
     final rawUrl =
         (file['url_private_download'] ?? file['url_private']) as String?;
     if (rawUrl == null || rawUrl.isEmpty) return null;
