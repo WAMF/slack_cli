@@ -43,6 +43,7 @@ class DartSlackCommandRunner extends CompletionCommandRunner<int> {
     addCommand(DeleteCommand(logger: _logger));
     addCommand(DmCommand(logger: _logger));
     addCommand(EditCommand(logger: _logger));
+    addCommand(FilesCommand(logger: _logger));
     addCommand(HistoryCommand(logger: _logger));
     addCommand(InfoCommand(logger: _logger));
     addCommand(LoginCommand(logger: _logger));

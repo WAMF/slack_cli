@@ -1159,6 +1159,50 @@ void main() {
       });
     });
 
+    group('downloadFileBytes', () {
+      test('returns the raw bytes for a 2xx response', () async {
+        final png = [0x89, 0x50, 0x4e, 0x47, 0x00, 0xff];
+        when(() => httpClient.get(any(), headers: any(named: 'headers')))
+            .thenAnswer(
+              (_) async => http.Response.bytes(
+                png,
+                200,
+                headers: {'content-type': 'image/png'},
+              ),
+            );
+
+        final bytes = await slackClient.downloadFileBytes(
+          Uri.parse('https://files.slack.com/F1/image.png'),
+        );
+
+        expect(bytes, equals(png));
+      });
+
+      test('throws not_authorized for the HTML sign-in page', () async {
+        when(() => httpClient.get(any(), headers: any(named: 'headers')))
+            .thenAnswer(
+              (_) async => http.Response(
+                '<!DOCTYPE html><html></html>',
+                200,
+                headers: {'content-type': 'text/html'},
+              ),
+            );
+
+        expect(
+          () => slackClient.downloadFileBytes(
+            Uri.parse('https://files.slack.com/F1/image.png'),
+          ),
+          throwsA(
+            isA<SlackApiException>().having(
+              (e) => e.error,
+              'error',
+              'not_authorized',
+            ),
+          ),
+        );
+      });
+    });
+
     group('downloadFile', () {
       test('returns the raw body for a 2xx response', () async {
         when(() => httpClient.get(any(), headers: any(named: 'headers')))

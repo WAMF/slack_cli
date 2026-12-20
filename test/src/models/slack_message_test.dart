@@ -132,6 +132,24 @@ void main() {
         expect(message.attachmentSuffix, equals(' [attachment: design.png]'));
       });
 
+      test('adds the file ID when Slack sends one', () {
+        final message = SlackMessage.fromHistory(
+          channel: 'C123',
+          json: const {
+            'ts': '1.0',
+            'text': 'Screenshot',
+            'files': [
+              {'id': 'F0ABC', 'name': 'image.png'},
+            ],
+          },
+        );
+
+        expect(
+          message.attachmentSuffix,
+          equals(' [attachment: image.png (F0ABC)]'),
+        );
+      });
+
       test('joins multiple attached files', () {
         final message = SlackMessage.fromHistory(
           channel: 'C123',
