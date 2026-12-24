@@ -374,7 +374,8 @@ dart run bin/dart_slack.dart canvas edit --canvas <canvas-id> --mode append -m "
 # Delete a canvas
 dart run bin/dart_slack.dart canvas delete --canvas <canvas-id>
 
-# Send a DM
+# Send a DM. The receipt prints the message ts, then a line
+# "Permalink: <url>" with the message link.
 dart run bin/dart_slack.dart dm -u <user-id> --text-file ./message.md
 
 # Send a DM with a file attached

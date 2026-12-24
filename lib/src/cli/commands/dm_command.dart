@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dart_slack/src/cli/commands/authenticated_command.dart';
 import 'package:dart_slack/src/cli/message_text_input.dart';
 import 'package:dart_slack/src/slack.dart';
+import 'package:dart_slack/src/slack_api/slack_api_client.dart';
 import 'package:mason_logger/mason_logger.dart';
 
 /// `dart_slack dm --user <id> --text-file <path> [--file <path>]`
@@ -10,7 +11,8 @@ import 'package:mason_logger/mason_logger.dart';
 /// The message text comes from exactly one of `--text`, `--text-file` or
 /// `--text-stdin`. `--file` attaches a file and is a different option.
 ///
-/// Sends a direct message to a Slack user.
+/// Sends a direct message to a Slack user. A text DM prints its `ts` and,
+/// on the next line, its `Permalink: <url>`.
 class DmCommand extends AuthenticatedCommand with MessageTextCommand {
   /// Creates a [DmCommand].
   new({required super.logger, super.credentialsStore, super.httpClient}) {
@@ -53,6 +55,19 @@ class DmCommand extends AuthenticatedCommand with MessageTextCommand {
 
     final message = await slack.postMessage(channel: user, text: messageText);
     logger.success('DM sent to $user (ts: ${message.ts}).');
+    // The DM is already delivered, so a failed permalink lookup is a
+    // warning, not a failed command: a caller that retries on failure
+    // would otherwise send the DM twice.
+    try {
+      final permalink = await slack.getPermalink(
+        channel: message.channel,
+        ts: message.ts,
+      );
+      logger.info('Permalink: $permalink');
+    } on Exception catch (error) {
+      final reason = error is SlackApiException ? error.error : '$error';
+      logger.warn('Permalink unavailable: $reason');
+    }
     return ExitCode.success.code;
   }
 }

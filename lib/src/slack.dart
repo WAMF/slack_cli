@@ -196,6 +196,15 @@ class Slack {
   Future<void> deleteMessage({required String channel, required String ts}) =>
       _client.deleteMessage(channel: channel, ts: ts);
 
+  /// Gets the permanent link to the message [ts] in [channel].
+  Future<String> getPermalink({
+    required String channel,
+    required String ts,
+  }) async {
+    final json = await _client.getPermalink(channel: channel, ts: ts);
+    return json['permalink'] as String;
+  }
+
   /// Joins a public channel by [channelId].
   Future<void> joinChannel(String channelId) => _client.joinChannel(channelId);
 

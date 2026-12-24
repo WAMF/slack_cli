@@ -2,6 +2,11 @@
 
 ### Added
 
+- A text `dm` prints the message permalink on a second line,
+  `Permalink: <url>`, after the `(ts: <ts>)` success line. The success line
+  is unchanged. If Slack cannot give the link, `dm` prints a warning and still
+  exits 0, because the DM is already delivered. See
+  WAMF/WAAF_DigitalWorkforce#10525.
 - `files download <file-id> [-o <dir>]` saves a message attachment (for
   example a screenshot) to disk. It needs the `files:read` scope. The token
   is only sent to Slack-owned HTTPS hosts, and the saved name cannot leave
