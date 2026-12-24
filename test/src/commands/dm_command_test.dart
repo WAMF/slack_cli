@@ -163,6 +163,23 @@ void main() {
       },
     );
 
+    test(
+      'still succeeds with a warning when the permalink is missing',
+      () async {
+        stubPostMessage();
+        stubPermalink({'ok': true});
+
+        final exitCode = await runner.run(['dm', '-u', 'U9', '-t', 'hey']);
+
+        expect(exitCode, equals(ExitCode.success.code));
+        verify(() => logger.success('DM sent to U9 (ts: 1784206000.222000).'))
+            .called(1);
+        verify(() => logger.warn('Permalink unavailable: invalid_response'))
+            .called(1);
+        verifyNever(() => logger.info(any()));
+      },
+    );
+
     test('uploads and attaches a file when --file is given', () async {
       final tempFile = File(
         '${Directory.systemTemp.path}/dart_slack_dm_test.txt',

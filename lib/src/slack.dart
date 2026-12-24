@@ -197,12 +197,19 @@ class Slack {
       _client.deleteMessage(channel: channel, ts: ts);
 
   /// Gets the permanent link to the message [ts] in [channel].
+  ///
+  /// Throws [SlackApiException] (`invalid_response`) when Slack answers
+  /// without a string `permalink`.
   Future<String> getPermalink({
     required String channel,
     required String ts,
   }) async {
     final json = await _client.getPermalink(channel: channel, ts: ts);
-    return json['permalink'] as String;
+    final permalink = json['permalink'];
+    if (permalink is! String) {
+      throw const SlackApiException('invalid_response');
+    }
+    return permalink;
   }
 
   /// Joins a public channel by [channelId].
