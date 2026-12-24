@@ -467,6 +467,35 @@ void main() {
       });
     });
 
+    group('getPermalink', () {
+      test('sends GET with channel and message_ts', () async {
+        when(() => httpClient.get(any(), headers: any(named: 'headers')))
+            .thenAnswer(
+              (_) async => http.Response(
+                jsonEncode({'ok': true, 'permalink': 'https://x/p1'}),
+                200,
+              ),
+            );
+
+        final result = await slackClient.getPermalink(channel: 'D1', ts: '1.2');
+
+        expect(result['permalink'], equals('https://x/p1'));
+        final uri =
+            verify(
+                  () => httpClient.get(
+                    captureAny(),
+                    headers: any(named: 'headers'),
+                  ),
+                ).captured.single
+                as Uri;
+        expect(uri.path, equals('/api/chat.getPermalink'));
+        expect(
+          uri.queryParameters,
+          equals({'channel': 'D1', 'message_ts': '1.2'}),
+        );
+      });
+    });
+
     group('conversationsInfo', () {
       test('sends GET with channel', () async {
         when(

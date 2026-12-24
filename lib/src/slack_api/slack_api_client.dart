@@ -73,6 +73,17 @@ class SlackApiClient {
     }
   }
 
+  /// Gets the permanent link to the message [ts] in [channel].
+  ///
+  /// Returns a map containing `permalink`.
+  Future<Map<String, dynamic>> getPermalink({
+    required String channel,
+    required String ts,
+  }) {
+    final params = <String, String>{'channel': channel, 'message_ts': ts};
+    return _get(SlackUrls.chatGetPermalink.replace(queryParameters: params));
+  }
+
   /// Joins a public channel by [channelId].
   Future<void> joinChannel(String channelId) =>
       _post(SlackUrls.conversationsJoin, {'channel': channelId});

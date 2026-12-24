@@ -72,6 +72,14 @@ void main() {
         when(() => logger.info(any())).thenReturn(null);
         when(() => httpClient.close()).thenReturn(null);
         when(() => credentialsStore.load()).thenReturn(_credentials);
+        // `dm` looks up the permalink of the message it sent.
+        when(() => httpClient.get(any(), headers: any(named: 'headers')))
+            .thenAnswer(
+              (_) async => http.Response(
+                jsonEncode({'ok': true, 'permalink': 'https://x/p1'}),
+                200,
+              ),
+            );
         when(
           () => httpClient.post(
             any(),

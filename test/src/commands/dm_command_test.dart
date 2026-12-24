@@ -72,6 +72,8 @@ void main() {
       httpClient = _MockHttpClient();
 
       when(() => logger.success(any())).thenReturn(null);
+      when(() => logger.info(any())).thenReturn(null);
+      when(() => logger.warn(any())).thenReturn(null);
       when(() => logger.err(any())).thenReturn(null);
       when(() => httpClient.close()).thenReturn(null);
 
@@ -85,7 +87,7 @@ void main() {
         );
     });
 
-    test('surfaces the posted message ts on success', () async {
+    void stubPostMessage() {
       when(() => credentialsStore.load()).thenReturn(credentials);
       when(
         () => httpClient.post(
@@ -104,12 +106,79 @@ void main() {
           200,
         ),
       );
+    }
 
-      await runner.run(['dm', '-u', 'U9', '-t', 'hey']);
+    void stubPermalink(Map<String, dynamic> body) {
+      when(() => httpClient.get(any(), headers: any(named: 'headers')))
+          .thenAnswer((_) async => http.Response(jsonEncode(body), 200));
+    }
 
+    test('surfaces the posted message ts and permalink on success', () async {
+      stubPostMessage();
+      stubPermalink({
+        'ok': true,
+        'channel': 'D1',
+        'permalink': 'https://acme.slack.com/archives/D1/p1784206000222000',
+      });
+
+      final exitCode = await runner.run(['dm', '-u', 'U9', '-t', 'hey']);
+
+      expect(exitCode, equals(ExitCode.success.code));
       verify(() => logger.success('DM sent to U9 (ts: 1784206000.222000).'))
           .called(1);
+      verify(
+        () => logger.info(
+          'Permalink: https://acme.slack.com/archives/D1/p1784206000222000',
+        ),
+      ).called(1);
+      final uri =
+          verify(
+                () => httpClient.get(
+                  captureAny(),
+                  headers: any(named: 'headers'),
+                ),
+              ).captured.single
+              as Uri;
+      expect(uri.path, endsWith('chat.getPermalink'));
+      expect(
+        uri.queryParameters,
+        equals({'channel': 'D1', 'message_ts': '1784206000.222000'}),
+      );
     });
+
+    test(
+      'still succeeds with a warning when the permalink lookup fails',
+      () async {
+        stubPostMessage();
+        stubPermalink({'ok': false, 'error': 'message_not_found'});
+
+        final exitCode = await runner.run(['dm', '-u', 'U9', '-t', 'hey']);
+
+        expect(exitCode, equals(ExitCode.success.code));
+        verify(() => logger.success('DM sent to U9 (ts: 1784206000.222000).'))
+            .called(1);
+        verify(() => logger.warn('Permalink unavailable: message_not_found'))
+            .called(1);
+        verifyNever(() => logger.info(any()));
+      },
+    );
+
+    test(
+      'still succeeds with a warning when the permalink is missing',
+      () async {
+        stubPostMessage();
+        stubPermalink({'ok': true});
+
+        final exitCode = await runner.run(['dm', '-u', 'U9', '-t', 'hey']);
+
+        expect(exitCode, equals(ExitCode.success.code));
+        verify(() => logger.success('DM sent to U9 (ts: 1784206000.222000).'))
+            .called(1);
+        verify(() => logger.warn('Permalink unavailable: invalid_response'))
+            .called(1);
+        verifyNever(() => logger.info(any()));
+      },
+    );
 
     test('uploads and attaches a file when --file is given', () async {
       final tempFile = File(
@@ -229,7 +298,15 @@ void main() {
       when(() => logger.success(any())).thenReturn(null);
       when(() => logger.err(any())).thenReturn(null);
       when(() => httpClient.close()).thenReturn(null);
+      when(() => logger.info(any())).thenReturn(null);
       when(() => credentialsStore.load()).thenReturn(credentials);
+      when(() => httpClient.get(any(), headers: any(named: 'headers')))
+          .thenAnswer(
+            (_) async => http.Response(
+              jsonEncode({'ok': true, 'permalink': 'https://x/p1'}),
+              200,
+            ),
+          );
       when(
         () => httpClient.post(
           any(),

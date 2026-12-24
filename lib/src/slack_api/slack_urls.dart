@@ -18,6 +18,11 @@ abstract final class SlackUrls {
     'https://slack.com/api/chat.postMessage',
   );
 
+  /// Get a permanent link to a message.
+  static final Uri chatGetPermalink = Uri.parse(
+    'https://slack.com/api/chat.getPermalink',
+  );
+
   /// Update the text of an existing message.
   static final Uri chatUpdate = Uri.parse('https://slack.com/api/chat.update');
 
