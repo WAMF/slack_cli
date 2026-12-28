@@ -59,10 +59,11 @@ class DmCommand extends AuthenticatedCommand with MessageTextCommand {
         channel: message.channel,
         messageTs: message.ts,
       );
-    } on SlackApiException catch (error) {
+    } on Exception catch (error) {
       // The DM is already sent. Do not report a failure that did not happen.
+      final reason = error is SlackApiException ? error.error : '$error';
       logger
-        ..warn('Could not get the message link: ${error.error}')
+        ..warn('Could not get the message link: $reason')
         ..success('DM sent to $user (ts: ${message.ts}).');
       return ExitCode.success.code;
     }

@@ -169,6 +169,65 @@ void main() {
       verify(() => logger.success('DM sent to U9 (ts: 1.2).')).called(1);
     });
 
+    test(
+      'still succeeds when the permalink request throws a network error',
+      () async {
+        when(() => credentialsStore.load()).thenReturn(credentials);
+        when(() => logger.warn(any())).thenReturn(null);
+        when(
+          () => httpClient.post(
+            any(),
+            headers: any(named: 'headers'),
+            body: any(named: 'body'),
+          ),
+        ).thenAnswer(
+          (_) async => http.Response(
+            jsonEncode({'ok': true, 'channel': 'D1', 'ts': '1.2'}),
+            200,
+          ),
+        );
+        when(() => httpClient.get(any(), headers: any(named: 'headers')))
+            .thenAnswer((_) async => throw const SocketException('offline'));
+
+        final exitCode = await runner.run(['dm', '-u', 'U9', '-t', 'hey']);
+
+        expect(exitCode, equals(ExitCode.success.code));
+        verify(() => logger.warn(any(that: startsWith('Could not get'))))
+            .called(1);
+        verify(() => logger.success('DM sent to U9 (ts: 1.2).')).called(1);
+      },
+    );
+
+    test(
+      'still succeeds when the permalink response has no permalink',
+      () async {
+        when(() => credentialsStore.load()).thenReturn(credentials);
+        when(() => logger.warn(any())).thenReturn(null);
+        when(
+          () => httpClient.post(
+            any(),
+            headers: any(named: 'headers'),
+            body: any(named: 'body'),
+          ),
+        ).thenAnswer(
+          (_) async => http.Response(
+            jsonEncode({'ok': true, 'channel': 'D1', 'ts': '1.2'}),
+            200,
+          ),
+        );
+        when(
+          () => httpClient.get(any(), headers: any(named: 'headers')),
+        ).thenAnswer((_) async => http.Response(jsonEncode({'ok': true}), 200));
+
+        final exitCode = await runner.run(['dm', '-u', 'U9', '-t', 'hey']);
+
+        expect(exitCode, equals(ExitCode.success.code));
+        verify(() => logger.warn(any(that: startsWith('Could not get'))))
+            .called(1);
+        verify(() => logger.success('DM sent to U9 (ts: 1.2).')).called(1);
+      },
+    );
+
     test('uploads and attaches a file when --file is given', () async {
       final tempFile = File(
         '${Directory.systemTemp.path}/dart_slack_dm_test.txt',

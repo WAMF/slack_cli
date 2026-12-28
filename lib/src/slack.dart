@@ -158,7 +158,11 @@ class Slack {
       channel: channel,
       messageTs: messageTs,
     );
-    return json['permalink'] as String;
+    final permalink = json['permalink'];
+    if (permalink is! String || permalink.isEmpty) {
+      throw const SlackApiException('invalid_response');
+    }
+    return permalink;
   }
 
   /// The final path segment of [path], tolerating both `/` and `\` as
