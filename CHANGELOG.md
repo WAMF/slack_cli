@@ -2,6 +2,9 @@
 
 ### Added
 
+- `dm` prints the message link in its receipt: `DM sent to U1 (ts: 1.2,
+  link: https://…)`. If Slack cannot give the link, the DM still counts as
+  sent and `dm` prints a warning. See WAMF/WAAF_DigitalWorkforce#10525.
 - `files download <file-id> [-o <dir>]` saves a message attachment (for
   example a screenshot) to disk. It needs the `files:read` scope. The token
   is only sent to Slack-owned HTTPS hosts, and the saved name cannot leave

@@ -51,6 +51,11 @@ abstract final class SlackUrls {
     'https://slack.com/api/conversations.members',
   );
 
+  /// Get the permanent link of a message.
+  static final Uri chatGetPermalink = Uri.parse(
+    'https://slack.com/api/chat.getPermalink',
+  );
+
   /// Open (or look up) a direct-message conversation with a user.
   static final Uri conversationsOpen = Uri.parse(
     'https://slack.com/api/conversations.open',

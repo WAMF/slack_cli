@@ -85,7 +85,7 @@ void main() {
         );
     });
 
-    test('surfaces the posted message ts on success', () async {
+    test('surfaces the posted message ts and permalink on success', () async {
       when(() => credentialsStore.load()).thenReturn(credentials);
       when(
         () => httpClient.post(
@@ -104,11 +104,69 @@ void main() {
           200,
         ),
       );
+      when(() => httpClient.get(any(), headers: any(named: 'headers')))
+          .thenAnswer(
+            (_) async => http.Response(
+              jsonEncode({
+                'ok': true,
+                'permalink':
+                    'https://example.slack.com/archives/D1/p1784206000222000',
+              }),
+              200,
+            ),
+          );
 
       await runner.run(['dm', '-u', 'U9', '-t', 'hey']);
 
-      verify(() => logger.success('DM sent to U9 (ts: 1784206000.222000).'))
-          .called(1);
+      verify(
+        () => logger.success(
+          'DM sent to U9 (ts: 1784206000.222000, link: '
+          'https://example.slack.com/archives/D1/p1784206000222000).',
+        ),
+      ).called(1);
+      final uri =
+          verify(
+                () => httpClient.get(
+                  captureAny(),
+                  headers: any(named: 'headers'),
+                ),
+              ).captured.single
+              as Uri;
+      expect(uri.path, equals('/api/chat.getPermalink'));
+      expect(uri.queryParameters['channel'], equals('D1'));
+      expect(uri.queryParameters['message_ts'], equals('1784206000.222000'));
+    });
+
+    test('still succeeds when the permalink lookup fails', () async {
+      when(() => credentialsStore.load()).thenReturn(credentials);
+      when(() => logger.warn(any())).thenReturn(null);
+      when(
+        () => httpClient.post(
+          any(),
+          headers: any(named: 'headers'),
+          body: any(named: 'body'),
+        ),
+      ).thenAnswer(
+        (_) async => http.Response(
+          jsonEncode({'ok': true, 'channel': 'D1', 'ts': '1.2'}),
+          200,
+        ),
+      );
+      when(() => httpClient.get(any(), headers: any(named: 'headers')))
+          .thenAnswer(
+            (_) async => http.Response(
+              jsonEncode({'ok': false, 'error': 'message_not_found'}),
+              200,
+            ),
+          );
+
+      final exitCode = await runner.run(['dm', '-u', 'U9', '-t', 'hey']);
+
+      expect(exitCode, equals(ExitCode.success.code));
+      verify(
+        () => logger.warn('Could not get the message link: message_not_found'),
+      ).called(1);
+      verify(() => logger.success('DM sent to U9 (ts: 1.2).')).called(1);
     });
 
     test('uploads and attaches a file when --file is given', () async {

@@ -149,6 +149,18 @@ class Slack {
     return channel['id'] as String;
   }
 
+  /// Returns the permalink of the message at [messageTs] in [channel].
+  Future<String> getPermalink({
+    required String channel,
+    required String messageTs,
+  }) async {
+    final json = await _client.getPermalink(
+      channel: channel,
+      messageTs: messageTs,
+    );
+    return json['permalink'] as String;
+  }
+
   /// The final path segment of [path], tolerating both `/` and `\` as
   /// separators regardless of host platform.
   static String _basename(String path) {

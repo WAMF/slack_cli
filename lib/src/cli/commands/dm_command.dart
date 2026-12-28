@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:dart_slack/src/cli/commands/authenticated_command.dart';
 import 'package:dart_slack/src/cli/message_text_input.dart';
 import 'package:dart_slack/src/slack.dart';
+import 'package:dart_slack/src/slack_api/slack_api_client.dart';
 import 'package:mason_logger/mason_logger.dart';
 
 /// `dart_slack dm --user <id> --text-file <path> [--file <path>]`
@@ -52,7 +53,19 @@ class DmCommand extends AuthenticatedCommand with MessageTextCommand {
     }
 
     final message = await slack.postMessage(channel: user, text: messageText);
-    logger.success('DM sent to $user (ts: ${message.ts}).');
+    final String link;
+    try {
+      link = await slack.getPermalink(
+        channel: message.channel,
+        messageTs: message.ts,
+      );
+    } on SlackApiException catch (error) {
+      // The DM is already sent. Do not report a failure that did not happen.
+      logger.warn('Could not get the message link: ${error.error}');
+      logger.success('DM sent to $user (ts: ${message.ts}).');
+      return ExitCode.success.code;
+    }
+    logger.success('DM sent to $user (ts: ${message.ts}, link: $link).');
     return ExitCode.success.code;
   }
 }

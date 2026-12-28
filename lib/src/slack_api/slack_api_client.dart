@@ -178,6 +178,17 @@ class SlackApiClient {
     );
   }
 
+  /// Gets the permalink of the message at [messageTs] in [channel]
+  /// (`chat.getPermalink`). The response holds the link in `permalink`.
+  Future<Map<String, dynamic>> getPermalink({
+    required String channel,
+    required String messageTs,
+  }) => _get(
+    SlackUrls.chatGetPermalink.replace(
+      queryParameters: {'channel': channel, 'message_ts': messageTs},
+    ),
+  );
+
   /// Opens (or looks up) the direct-message conversation with [user].
   ///
   /// Returns the raw response map, which contains a `channel` object whose
