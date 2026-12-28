@@ -287,6 +287,16 @@ void main() {
       when(() => logger.success(any())).thenReturn(null);
       when(() => logger.err(any())).thenReturn(null);
       when(() => httpClient.close()).thenReturn(null);
+      when(() => httpClient.get(any(), headers: any(named: 'headers')))
+          .thenAnswer(
+            (_) async => http.Response(
+              jsonEncode({
+                'ok': true,
+                'permalink': 'https://example.slack.com/archives/D1/p1',
+              }),
+              200,
+            ),
+          );
       when(() => credentialsStore.load()).thenReturn(credentials);
       when(
         () => httpClient.post(
