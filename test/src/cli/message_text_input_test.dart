@@ -91,6 +91,17 @@ void main() {
           );
         });
 
+        when(() => httpClient.get(any(), headers: any(named: 'headers')))
+            .thenAnswer(
+              (_) async => http.Response(
+                jsonEncode({
+                  'ok': true,
+                  'permalink': 'https://example.slack.com/archives/C1/p10',
+                }),
+                200,
+              ),
+            );
+
         command = subject.build(
           logger: logger,
           credentialsStore: credentialsStore,
