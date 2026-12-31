@@ -151,6 +151,76 @@ void main() {
           .called(2);
     });
 
+    test('sorts replies by ts ascending across out-of-order pages', () async {
+      when(() => credentialsStore.load()).thenReturn(credentials);
+      when(() => httpClient.get(any(), headers: any(named: 'headers')))
+          .thenAnswer((invocation) async {
+            final uri = invocation.positionalArguments.first as Uri;
+            final cursor = uri.queryParameters['cursor'];
+
+            if (cursor == null) {
+              // Page 1 arrives newest-first: the root and a late reply lead.
+              return http.Response(
+                jsonEncode({
+                  'ok': true,
+                  'messages': [
+                    {'ts': '1000.5', 'text': 'Late reply', 'user': 'U3'},
+                    {'ts': '1.0', 'text': 'Parent', 'user': 'U1'},
+                    {'ts': '1.2', 'text': 'Second reply', 'user': 'U2'},
+                  ],
+                  'has_more': true,
+                  'response_metadata': {'next_cursor': 'page-2'},
+                }),
+                200,
+              );
+            }
+
+            expect(cursor, equals('page-2'));
+            return http.Response(
+              jsonEncode({
+                'ok': true,
+                'messages': [
+                  {'ts': '1.0', 'text': 'Parent', 'user': 'U1'},
+                  {'ts': '1.1', 'text': 'First reply', 'user': 'U2'},
+                  {'ts': '999.9', 'text': 'Old reply', 'user': 'U4'},
+                ],
+                'has_more': false,
+                'response_metadata': {'next_cursor': ''},
+              }),
+              200,
+            );
+          });
+
+      final lines = <String>[];
+      when(() => logger.info(captureAny())).thenAnswer((invocation) {
+        lines.add(invocation.positionalArguments[0] as String);
+      });
+
+      await runner.run(['thread', '-c', 'C1', '--ts', '1.0']);
+
+      // The root prints once, first. Replies ascend across pages, so the
+      // last line is the newest reply.
+      expect(
+        lines,
+        containsAllInOrder([
+          '[1.0] <U1> Parent',
+          '[1.1] <U2> First reply',
+          '[999.9] <U4> Old reply',
+          '[1000.5] <U3> Late reply',
+        ]),
+      );
+      expect(lines.last, equals('[1000.5] <U3> Late reply'));
+      expect(lines.where((line) => line.startsWith('[1.0]')), hasLength(1));
+    });
+
+    test('compareTs orders timestamps numerically', () {
+      final ts = ['1000.5', '1000.10', '999.9', '1.2']..sort(compareTs);
+      expect(ts, equals(['1.2', '999.9', '1000.10', '1000.5']));
+      expect(compareTs('1.2', '1.2'), equals(0));
+      // Slack sends a fixed six-digit fraction; shorter forms pad equal.
+      expect(compareTs('1.20', '1.2'), equals(0));
+    });
+
     test(
       'echoes root and shows no-replies cue when thread only has the parent',
       () async {

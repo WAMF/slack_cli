@@ -1,6 +1,8 @@
 import 'package:dart_slack/src/cli/commands/authenticated_command.dart';
+import 'package:dart_slack/src/models/models.dart';
 import 'package:dart_slack/src/slack.dart';
 import 'package:mason_logger/mason_logger.dart';
+import 'package:meta/meta.dart';
 
 /// `dart_slack thread --channel <id> --ts <ts>`
 ///
@@ -29,8 +31,8 @@ class ThreadCommand extends AuthenticatedCommand {
     final channel = argResults!['channel'] as String;
     final ts = argResults!['ts'] as String;
     String? cursor;
-    var foundReply = false;
-    var printedRoot = false;
+    SlackMessage? root;
+    final replies = <SlackMessage>[];
 
     do {
       final page = await slack.conversationsReplies(
@@ -40,31 +42,30 @@ class ThreadCommand extends AuthenticatedCommand {
       );
 
       for (final message in page.items) {
-        final user = message.user ?? 'unknown';
-
-        // The root/parent message is repeated on every page; echo it once,
-        // first, so a thin wake still delivers the root context.
+        // The root/parent message is repeated on every page. Keep only the
+        // first copy; the pages can arrive in any order.
         if (message.ts == ts) {
-          if (!printedRoot) {
-            printedRoot = true;
-            logger.info(
-              '[${message.ts}] <$user> ${message.text}'
-              '${message.attachmentSuffix}',
-            );
-          }
+          root ??= message;
           continue;
         }
-
-        foundReply = true;
-        logger.info(
-          '[${message.ts}] <$user> ${message.text}${message.attachmentSuffix}',
-        );
+        replies.add(message);
       }
 
       cursor = page.nextCursor;
     } while (cursor != null);
 
-    if (!foundReply) {
+    // The root prints once, first, so a thin wake still delivers the root
+    // context. Replies print in ascending ts order across all pages, so the
+    // last line is always the newest reply (WAMF/WAAF_DigitalWorkforce#10321).
+    if (root case final rootMessage?) {
+      logger.info(_format(rootMessage));
+    }
+    replies.sort((a, b) => compareTs(a.ts, b.ts));
+    for (final message in replies) {
+      logger.info(_format(message));
+    }
+
+    if (replies.isEmpty) {
       logger
         ..info('(no replies yet)')
         ..info(
@@ -74,4 +75,24 @@ class ThreadCommand extends AuthenticatedCommand {
 
     return ExitCode.success.code;
   }
+}
+
+String _format(SlackMessage message) =>
+    '[${message.ts}] <${message.user ?? 'unknown'}> ${message.text}'
+    '${message.attachmentSuffix}';
+
+/// Compares two Slack timestamps (`"<seconds>.<microseconds>"`) in numeric
+/// order, not string order, so sorting works across every digit width.
+@visibleForTesting
+int compareTs(String a, String b) {
+  final aParts = a.split('.');
+  final bParts = b.split('.');
+  final aSeconds = int.tryParse(aParts[0]) ?? 0;
+  final bSeconds = int.tryParse(bParts[0]) ?? 0;
+  if (aSeconds != bSeconds) return aSeconds.compareTo(bSeconds);
+  // Compare the fractional part lexicographically after padding to a fixed
+  // width; Slack always sends six digits, padding keeps malformed values safe.
+  final aFraction = aParts.length > 1 ? aParts[1].padRight(6, '0') : '';
+  final bFraction = bParts.length > 1 ? bParts[1].padRight(6, '0') : '';
+  return aFraction.compareTo(bFraction);
 }

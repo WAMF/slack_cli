@@ -26,6 +26,10 @@
 
 ### Fixed
 
+- `thread` prints every reply in ascending `ts` order across all pages, so
+  the last line is always the newest reply. Previously the output followed
+  the order of the Slack API pages and could end on an old message. See
+  WAMF/WAAF_DigitalWorkforce#10321.
 - Socket Mode waits for the WebSocket handshake, contains connection errors,
   closes failed sockets, and preserves retry backoff until connected.
 - `watch` reads every page in a polling window before advancing its timestamp,
